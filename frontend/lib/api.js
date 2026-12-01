@@ -17,7 +17,7 @@ async function request(path, options = {}) {
         }
     // if success but no bodYy (DELETE )
     if (res.status === 204) return null;
-    
+
     // otherwise return JSON text in response
     return res.json();
 
@@ -25,4 +25,15 @@ async function request(path, options = {}) {
 
     export function getTasks() {
         return request("/tasks");
-}
+    }
+
+    // create a task
+    // only need to pass in title & description, postgres initiates id etc..
+    export function createTask(title, description) {
+        return request("/tasks", {
+            method: "POST",
+            body: JSON.stringify({ title, description }),
+        });
+    }
+
+
