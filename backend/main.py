@@ -38,12 +38,21 @@ class TaskUpdate(BaseModel): #all fields required
     description: str
     completed: bool
 
+# using: field | None = None
+# meaning can be a field value or nothing & otherwise defeaults to nothing
+class TaskPatch(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    completed: bool | None = None
+
 class Task(BaseModel):
     id: int 
     title: str
     description: str
     completed: bool
     created_at: datetime
+
+
 
 #if request is missing a required field/incorrect type for field 
 #FastAPI with respond with 422 unprocessable entity error 
@@ -81,5 +90,55 @@ def create_task(body: TaskCreate):
             (body.title, body.description), 
         ).fetchone()
 
+#update a task
+#put updates/replaces all fields
+@app.put("/tasks/{task_id}", response_model=Task)
+#takes in task_id (from URL) & body (from JSON)
+def update_task(task_id: int, body: TaskUpdate):
+    with get_conn() as conn:
+        task = conn.execute(
+            #finds the row of the ID & changes values
+            #returns the updated row
+            "UPDATE tasks SET title = %s, description = %s, completed = %s WHERE id = %s RETURNING *",
+            (body.title, body.description, body.completed, task_id),
+                ).fetchone()
+    # same as get, if none = not found
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
 
+#extra - added patch so we can update a single field
+#update one task's field
+#limitation = cannot update a field to empty or null
+@app.patch("/tasks/{task_id}", response_model=Task)
+def patch_task(task_id: int, body: TaskPatch):
+    with get_conn() as conn:
+        task = conn.execute(
+            #using """ to spread SQL over multiple line
+            #COALESCE(value, field) = returns the first value that isn't null
+            #if %s has a value, it will be used, otherwise uses current value (no change)
+            """ UPDATE tasks SET 
+                title = COALESCE(%s, title),
+                description = COALESCE(%s, description),
+                completed = COALESCE(%s, completed)
+                WHERE id = %s RETURNING * """, 
+                (body.title, body.description, body.completed, task_id),
+                ).fetchone()
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
+
+#delete a task
+#responds with 204 = No content as no return
+@app.delete("/tasks/{task_id}", status_code=204)
+def delete_task(task_id: int):
+    with get_conn() as conn:
+        deleted = conn.execute(
+            #finds row of the ID & removes it
+            #only returns ID to confirm deleted
+            "DELETE FROM tasks WHERE id = %s RETURNING id", (task_id,)
+        ).fetchone()
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
 
