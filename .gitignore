@@ -17,3 +17,6 @@ env/
 # Mac / editor
 .DS_Store
 .vscode/
+
+#Coding notes
+NOTES_*
