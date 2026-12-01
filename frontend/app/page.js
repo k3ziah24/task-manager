@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createTask, getTasks } from "../lib/api";
-
+import { createTask, getTasks, setCompleted } from "../lib/api";
+import TaskItem from "@/components/TaskItem";
 
 export default function Home() {
 
@@ -36,6 +36,17 @@ export default function Home() {
       setTitle("");
       setDescription("");
       setError("");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  //handle completed/not completed depending on status of the checkbox 'toggle'
+  async function handleToggle(task) {
+    try {
+      // switches between completed = true | false
+      const updated = await setCompleted(task.id, !task.completed);
+      // takes exisitng list of tasks, and swaps out the task(id) with updated task (with updated completed status
+      setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
     } catch (err) {
       setError(err.message);
     }
@@ -78,9 +89,8 @@ export default function Home() {
       <ul> 
         {tasks.map((task) => (
           // use id for key as must be unique
-          <li key={task.id} className="border-b py-2">
-            {task.title}
-          </li>
+          
+          <TaskItem key={task.id} task={task} onToggle={handleToggle} />
         ))}
       </ul>
     </main>

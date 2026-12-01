@@ -32,7 +32,16 @@ async function request(path, options = {}) {
     export function createTask(title, description) {
         return request("/tasks", {
             method: "POST",
+            //stringify to convert js object > json text
             body: JSON.stringify({ title, description }),
+        });
+    }
+
+    //edit 'completed' field to add toggle completed/not functionality
+    export function setCompleted(id, completed) {
+        return request(`/tasks/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify({completed}),
         });
     }
 
